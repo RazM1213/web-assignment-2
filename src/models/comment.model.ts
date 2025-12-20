@@ -2,7 +2,7 @@ import mongoose, { Schema, Model, Document, Types } from 'mongoose';
 
 export interface IComment extends Document {
   content: string;
-  author: string;
+  userId: Types.ObjectId;
   postId: Types.ObjectId;
   createdAt?: Date;
   updatedAt?: Date;
@@ -13,8 +13,9 @@ const commentSchema = new Schema<IComment>({
     type: String,
     required: true
   },
-  author: {
-    type: String,
+  userId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
     required: true
   },
   postId: {
@@ -29,4 +30,3 @@ const commentSchema = new Schema<IComment>({
 const Comment: Model<IComment> = mongoose.model<IComment>('Comment', commentSchema);
 
 export default Comment;
-

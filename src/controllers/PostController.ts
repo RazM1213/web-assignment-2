@@ -4,42 +4,46 @@ import PostService from '../services/PostService.js';
 interface CreatePostRequest {
   title: string;
   content: string;
-  sender: string;
+  userId: string;
 }
 
 interface UpdatePostRequest {
-  title: string;
-  content: string;
-  sender: string;
+  title?: string;
+  content?: string;
+  userId?: string;
 }
 
 class PostController {
   async createPost(req: Request<{}, {}, CreatePostRequest>, res: Response): Promise<void> {
     try {
-      const { title, content, sender } = req.body;
+      const { title, content, userId } = req.body;
 
-      if (!title || !content || !sender) {
+      if (!title || !content || !userId) {
         res.status(400).json({
-          error: 'Missing required fields: title, content, sender'
+          error: 'Missing required fields: title, content, userId'
         });
         return;
       }
 
-      const post = await PostService.create({ title, content, sender });
+      const post = await PostService.create({ title, content, userId });
       res.status(201).json(post);
     } catch (error) {
+      if (error instanceof Error && error.message === 'User not found') {
+        res.status(404).json({ error: error.message });
+        return;
+      }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       res.status(500).json({ error: errorMessage });
     }
   }
 
-  async getPosts(req: Request<{}, {}, {}, { sender?: string }>, res: Response): Promise<void> {
+  async getPosts(req: Request<{}, {}, {}, { userId?: string }>, res: Response): Promise<void> {
     try {
-      const { sender } = req.query;
+      const { userId } = req.query;
 
       let posts;
-      if (sender) {
-        posts = await PostService.findBySender(sender);
+      if (userId) {
+        posts = await PostService.findByUserId(userId);
       } else {
         posts = await PostService.findAll();
       }
@@ -69,20 +73,14 @@ class PostController {
 
   async updatePost(req: Request<{ id: string }, {}, UpdatePostRequest>, res: Response): Promise<void> {
     try {
-      const { title, content, sender } = req.body;
+      const { title, content, userId } = req.body;
 
-      if (!title || !content || !sender) {
-        res.status(400).json({
-          error: 'Missing required fields: title, content, sender'
-        });
-        return;
-      }
+      const updateData: UpdatePostRequest = {};
+      if (title !== undefined) updateData.title = title;
+      if (content !== undefined) updateData.content = content;
+      if (userId !== undefined) updateData.userId = userId;
 
-      const post = await PostService.update(req.params.id, {
-        title,
-        content,
-        sender
-      });
+      const post = await PostService.update(req.params.id, updateData);
 
       if (!post) {
         res.status(404).json({ error: 'Post not found' });
@@ -91,6 +89,10 @@ class PostController {
 
       res.json(post);
     } catch (error) {
+      if (error instanceof Error && error.message === 'User not found') {
+        res.status(404).json({ error: error.message });
+        return;
+      }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       res.status(500).json({ error: errorMessage });
     }
@@ -114,4 +116,3 @@ class PostController {
 }
 
 export default new PostController();
-

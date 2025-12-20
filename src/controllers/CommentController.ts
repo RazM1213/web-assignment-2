@@ -3,32 +3,32 @@ import CommentService from '../services/CommentService.js';
 
 interface CreateCommentRequest {
   content: string;
-  author: string;
+  userId: string;
   postId: string;
 }
 
 interface UpdateCommentRequest {
-  content: string;
-  author: string;
-  postId: string;
+  content?: string;
+  userId?: string;
+  postId?: string;
 }
 
 class CommentController {
   async createComment(req: Request<{}, {}, CreateCommentRequest>, res: Response): Promise<void> {
     try {
-      const { content, author, postId } = req.body;
+      const { content, userId, postId } = req.body;
 
-      if (!content || !author || !postId) {
+      if (!content || !userId || !postId) {
         res.status(400).json({
-          error: 'Missing required fields: content, author, postId'
+          error: 'Missing required fields: content, userId, postId'
         });
         return;
       }
 
-      const comment = await CommentService.create({ content, author, postId });
+      const comment = await CommentService.create({ content, userId, postId });
       res.status(201).json(comment);
     } catch (error) {
-      if (error instanceof Error && error.message === 'Post not found') {
+      if (error instanceof Error && (error.message === 'Post not found' || error.message === 'User not found')) {
         res.status(404).json({ error: error.message });
         return;
       }
@@ -37,13 +37,15 @@ class CommentController {
     }
   }
 
-  async getComments(req: Request<{}, {}, {}, { postId?: string }>, res: Response): Promise<void> {
+  async getComments(req: Request<{}, {}, {}, { postId?: string; userId?: string }>, res: Response): Promise<void> {
     try {
-      const { postId } = req.query;
+      const { postId, userId } = req.query;
 
       let comments;
       if (postId) {
         comments = await CommentService.findByPostId(postId);
+      } else if (userId) {
+        comments = await CommentService.findByUserId(userId);
       } else {
         comments = await CommentService.findAll();
       }
@@ -73,20 +75,14 @@ class CommentController {
 
   async updateComment(req: Request<{ id: string }, {}, UpdateCommentRequest>, res: Response): Promise<void> {
     try {
-      const { content, author, postId } = req.body;
+      const { content, userId, postId } = req.body;
 
-      if (!content || !author || !postId) {
-        res.status(400).json({
-          error: 'Missing required fields: content, author, postId'
-        });
-        return;
-      }
+      const updateData: UpdateCommentRequest = {};
+      if (content !== undefined) updateData.content = content;
+      if (userId !== undefined) updateData.userId = userId;
+      if (postId !== undefined) updateData.postId = postId;
 
-      const comment = await CommentService.update(req.params.id, {
-        content,
-        author,
-        postId
-      });
+      const comment = await CommentService.update(req.params.id, updateData);
 
       if (!comment) {
         res.status(404).json({ error: 'Comment not found' });
@@ -95,7 +91,7 @@ class CommentController {
 
       res.json(comment);
     } catch (error) {
-      if (error instanceof Error && error.message === 'Post not found') {
+      if (error instanceof Error && (error.message === 'Post not found' || error.message === 'User not found')) {
         res.status(404).json({ error: error.message });
         return;
       }
@@ -122,4 +118,3 @@ class CommentController {
 }
 
 export default new CommentController();
-

@@ -1,9 +1,9 @@
-import mongoose, { Schema, Model, Document } from 'mongoose';
+import mongoose, { Schema, Model, Document, Types } from 'mongoose';
 
 export interface IPost extends Document {
   title: string;
   content: string;
-  sender: string;
+  userId: Types.ObjectId;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -17,8 +17,9 @@ const postSchema = new Schema<IPost>({
     type: String,
     required: true
   },
-  sender: {
-    type: String,
+  userId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
     required: true
   }
 }, {
@@ -28,4 +29,3 @@ const postSchema = new Schema<IPost>({
 const Post: Model<IPost> = mongoose.model<IPost>('Post', postSchema);
 
 export default Post;
-
