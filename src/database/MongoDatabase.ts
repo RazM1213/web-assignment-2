@@ -1,22 +1,20 @@
-import mongoose from 'mongoose';
+import mongoose, { Connection } from 'mongoose';
 import IDatabase from './IDatabase.js';
 
 class MongoDatabase extends IDatabase {
-  constructor() {
-    super();
-    this.connection = null;
-    this.mongooseInstance = mongoose;
-  }
+  private connection: Connection | null = null;
+  private mongooseInstance: typeof mongoose = mongoose;
 
   /**
    * Connect to MongoDB
    * @returns {Promise<void>}
    */
-  async connect() {
+  async connect(): Promise<void> {
     try {
       const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/postsdb';
       
-      this.connection = await this.mongooseInstance.connect(MONGO_URI);
+      await this.mongooseInstance.connect(MONGO_URI);
+      this.connection = this.mongooseInstance.connection;
 
       console.log('MongoDB connected successfully');
       console.log(`Database: ${this.mongooseInstance.connection.name}`);
@@ -30,7 +28,7 @@ class MongoDatabase extends IDatabase {
    * Disconnect from MongoDB
    * @returns {Promise<void>}
    */
-  async disconnect() {
+  async disconnect(): Promise<void> {
     try {
       await this.mongooseInstance.disconnect();
       this.connection = null;
@@ -43,9 +41,9 @@ class MongoDatabase extends IDatabase {
 
   /**
    * Get the Mongoose connection instance
-   * @returns {mongoose.Connection}
+   * @returns {Connection | null}
    */
-  getConnection() {
+  getConnection(): Connection | null {
     return this.connection;
   }
 
@@ -53,17 +51,18 @@ class MongoDatabase extends IDatabase {
    * Check if MongoDB is connected
    * @returns {boolean}
    */
-  isConnected() {
+  isConnected(): boolean {
     return this.mongooseInstance.connection.readyState === 1;
   }
 
   /**
    * Get Mongoose instance (for model creation)
-   * @returns {mongoose}
+   * @returns {typeof mongoose}
    */
-  getMongoose() {
+  getMongoose(): typeof mongoose {
     return this.mongooseInstance;
   }
 }
 
 export default new MongoDatabase();
+
